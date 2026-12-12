@@ -2,11 +2,9 @@
 
 // Calendario oficial en España, temporada 26/27. Actualizar aquí y en /calendario/.
 const RACES = [
-  { id: 'valencia',  city: 'Valencia',  start: '2026-10-15', label: '15–18 oct 2026' },
-  { id: 'barcelona', city: 'Barcelona', start: '2026-11-11', label: '11–15 nov 2026' },
-  { id: 'bilbao',    city: 'Bilbao',    start: '2027-02-06', label: '6–7 feb 2027' },
+  { id: 'bilbao',    city: 'Bilbao',    start: '2027-02-05', label: '5–7 feb 2027' },
   { id: 'madrid',    city: 'Madrid',    start: '2027-03-17', label: '17–21 mar 2027' },
-  { id: 'malaga',    city: 'Málaga',    start: '2027-04-14', label: '14–18 abr 2027' },
+  { id: 'malaga',    city: 'Málaga',    start: '2027-04-15', label: '15–18 abr 2027' },
 ];
 // Provincias (slug sin tildes → nombre) para el selector de los formularios. Misma lista que PROVINCES en backend/Code.gs:
 // si cambias una, cambia la otra. `otra` va siempre al final del selector.

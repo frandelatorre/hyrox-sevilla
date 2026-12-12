@@ -152,11 +152,9 @@ const CFG_DEFAULTS = [
 // Carreras del formulario (mismo `id` y fecha que RACES en assets/js/main.js: si cambias una, cambia la otra).
 // `page` es la página de la carrera en la web (alojamiento y logística); vacío si no tiene.
 const RACES = {
-  'valencia': { city: 'Valencia', start: '2026-10-15', label: '15–18 oct 2026', page: '' },
-  'barcelona': { city: 'Barcelona', start: '2026-11-11', label: '11–15 nov 2026', page: '/carreras/barcelona-2026/' },
-  'bilbao': { city: 'Bilbao', start: '2027-02-06', label: '6–7 feb 2027', page: '/carreras/bilbao-2027/' },
+  'bilbao': { city: 'Bilbao', start: '2027-02-05', label: '5–7 feb 2027', page: '/carreras/bilbao-2027/' },
   'madrid': { city: 'Madrid', start: '2027-03-17', label: '17–21 mar 2027', page: '/carreras/madrid-2027/' },
-  'malaga': { city: 'Málaga', start: '2027-04-14', label: '14–18 abr 2027', page: '/carreras/malaga-2027/' },
+  'malaga': { city: 'Málaga', start: '2027-04-15', label: '15–18 abr 2027', page: '/carreras/malaga-2027/' },
 };
 
 // Secuencia de bienvenida: emails automáticos tras el plan, para no dejar semanas de silencio hasta la campaña del mes.

@@ -316,7 +316,7 @@ async function run() {
   check('email 3 sin carrera o con una desconocida: invita a elegirla (calendario y simulacros)', ['ninguna', '', 'valencia-xx'].every(k => /tienes carrera/.test(sequenceEmail_(3, { ciudad: 'madrid', carrera: k, token: 'x' }).subject)) && seqHtml(3, { carrera: 'ninguna' }).includes('/simulacros/'));
   check('email 4: test de 1 km, ritmo de carrera y simulacros', /Semana 4/.test(sequenceEmail_(4, { ciudad: 'cadiz', token: 'x' }).subject) && seqHtml(4, { ciudad: 'cadiz' }).includes('1 km') && seqHtml(4, { ciudad: 'cadiz' }).includes('/simulacros/'));
   const ri = raceInfo_({ carrera: 'malaga' });
-  check('el plan de Málaga (14 abr 2027) empieza el lunes 21 de diciembre de 2026', ri && ri.start.toISOString().slice(0, 10) === '2026-12-21' && longDay_(ri.start) === 'lunes 21 de diciembre', ri && ri.start.toISOString());
+  check('el plan de Málaga (15 abr 2027) empieza el lunes 21 de diciembre de 2026', ri && ri.start.toISOString().slice(0, 10) === '2026-12-21' && longDay_(ri.start) === 'lunes 21 de diciembre', ri && ri.start.toISOString());
 
   // Convivencia con la campaña del mes
   G.reset(); setup();
