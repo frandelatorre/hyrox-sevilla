@@ -1210,6 +1210,22 @@ async function run() {
       check('J14 pageOrigin: «/plan · instagram» con fuente, «/plan» sin ella, minúsculas, ≤40 caracteres y sin símbolos peligrosos; sin localStorage/sessionStorage/cookie',
         po !== '' && o1 === '/plan · instagram' && o2 === '/plan' && o3 === '/ · instagram' && o4.length <= 40 && o4.startsWith('/carreras/barcelona-2026 · ') && !/[<>="]/.test(o5) &&
         !/localStorage|sessionStorage|document\.cookie/.test(po) && (mainJs.match(/origen: pageOrigin\(\)/g) || []).length === 2 && !/origen: location\.pathname/.test(mainJs), [o1, o2, o3, o4, o5].join(' | '));
+
+      // J15: las carreras (id, fecha y etiqueta) coinciden en backend (RACES de Code.gs), main.js, portada y calendario, y cada guía existe
+      const jsRaces = [...mainJs.matchAll(/\{ id: '([^']+)',\s*city: '[^']+',\s*start: '([^']+)', label: '([^']+)' \}/g)].map(m => ({ id: m[1], start: m[2], label: m[3] }));
+      const ids = Object.keys(RACES), home = page('inicio'), cal = page('calendario');
+      const datesOf = t => [...t.matchAll(/data-race-date="([^"]+)"/g)].map(m => m[1]);
+      const bad15 = [];
+      if (jsRaces.length !== ids.length || jsRaces.some(r => !RACES[r.id] || RACES[r.id].start !== r.start || RACES[r.id].label !== r.label)) bad15.push('main.js≠Code.gs');
+      ids.forEach(id => {
+        const r = RACES[id];
+        if (cnt(home, new RegExp('data-race-date="' + r.start + '"', 'g')) !== 1) bad15.push('portada sin ' + id);
+        if (cnt(cal, new RegExp('data-race-date="' + r.start + '"', 'g')) !== 2) bad15.push('calendario sin ' + id + ' (tarjeta y fila)');
+        if (!cal.includes(r.label)) bad15.push('etiqueta de ' + id + ' ausente en el calendario');
+      });
+      datesOf(home).concat(datesOf(cal)).forEach(d => { if (!ids.some(id => RACES[id].start === d)) bad15.push('fecha huérfana ' + d); });
+      for (const id of ids) if (RACES[id].page) { const p = await fetch('../..' + RACES[id].page + 'index.html'); if (!p.ok) bad15.push('falta la guía de ' + id); }
+      check('J15 carreras coherentes: main.js = Code.gs (id, fecha, etiqueta), la portada y el calendario listan exactamente esas fechas y cada guía existe', bad15.length === 0 && ids.length >= 1, bad15.join('; '));
     }
   } catch (e) { /* abierto sin servir la raíz del repo: no se comprueba */ }
 }
