@@ -24,6 +24,14 @@ const PROVINCIAS = {
 };
 const DAY = 864e5, PLAN_WEEKS = 16;
 const raceDate = r => new Date(r.start + 'T08:00:00');
+// Lunes en que empieza un plan de `weeks` semanas: la última semana del plan es la de la carrera.
+const planStart = (r, weeks) => {
+  const d = new Date(r.start + 'T00:00:00');
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7 - (weeks - 1) * 7);
+  return d;
+};
+// Semana del plan en la que cae hoy (<1: aún no ha empezado). Se redondea a días por los cambios de hora.
+const planWeek = (r, weeks) => Math.floor(Math.round((new Date().setHours(0, 0, 0, 0) - planStart(r, weeks)) / DAY) / 7) + 1;
 const upcoming = () => RACES.filter(r => raceDate(r) > new Date());
 
 function store(key, value) {
@@ -46,14 +54,15 @@ if (card) {
   const list = upcoming();
   select.innerHTML = list.map(r => `<option value="${r.id}">${r.city} · ${r.label}</option>`).join('');
   const saved = store('rh-race');
-  // Por defecto, la primera carrera para la que aún se puede hacer el plan completo
-  const def = list.find(r => raceDate(r) - new Date() > PLAN_WEEKS * 7 * DAY) || list[0];
+  // Por defecto, la carrera cuyo plan completo empieza (o empezó) más cerca de hoy
+  const gap = r => Math.abs(planStart(r, PLAN_WEEKS) - new Date());
+  const def = [...list].sort((a, b) => gap(a) - gap(b))[0];
   select.value = list.some(r => r.id === saved) ? saved : def.id;
 
   const render = () => {
     const race = RACES.find(r => r.id === select.value);
-    const start = new Date(raceDate(race) - PLAN_WEEKS * 7 * DAY);
-    const wk = Math.floor((new Date() - start) / (7 * DAY)) + 1;
+    const start = planStart(race, PLAN_WEEKS);
+    const wk = planWeek(race, PLAN_WEEKS);
     card.querySelector('[data-week]').textContent = wk < 1
       ? `Empieza en ${Math.ceil((start - new Date()) / DAY)} días`
       : `Semana ${Math.min(wk, PLAN_WEEKS)} de ${PLAN_WEEKS}`;
@@ -81,6 +90,32 @@ document.querySelectorAll('[data-race-date]').forEach(el => {
 });
 const next = upcoming()[0];
 if (next) document.querySelectorAll(`[data-race-date="${next.start}"]`).forEach(el => el.classList.add('next'));
+
+// Plazos que se calculan solos, para no escribir en el HTML «quedan N semanas»:
+// [data-cuenta="<id de RACES>"] → tiempo que falta; [data-expres="<id>"] → semana del plan exprés que toca hoy.
+const raceById = id => RACES.find(r => r.id === id);
+document.querySelectorAll('[data-cuenta]').forEach(el => {
+  const r = raceById(el.dataset.cuenta);
+  const days = r ? Math.round((new Date(r.start + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / DAY) : 0;
+  if (days > 0) el.textContent = days > 14 ? `Quedan unas ${Math.round(days / 7)} semanas.` : days === 1 ? 'Queda 1 día.' : `Quedan ${days} días.`;
+});
+document.querySelectorAll('[data-expres]').forEach(el => {
+  const r = raceById(el.dataset.expres);
+  const wk = r && raceDate(r) > new Date() ? planWeek(r, 8) : 0;
+  if (wk >= 1) el.textContent = ` Esta semana toca la semana ${wk} de 8.`;
+});
+// Portada: aviso de la carrera cuyo plan de 16 semanas empieza en los próximos 14 días o empezó hace menos de 14
+const arranque = document.querySelector('[data-arranque]');
+if (arranque) {
+  const r = upcoming().find(x => Math.abs(planStart(x, PLAN_WEEKS) - new Date()) < 14 * DAY);
+  if (r) {
+    const start = planStart(r, PLAN_WEEKS);
+    const dia = start.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+    arranque.innerHTML = `<b>${r.city}, ${r.label}:</b> el plan de 16 semanas ${start > new Date() ? 'empieza' : 'empezó'} el lunes ${dia}. ` +
+      `<a class="link" href="carreras/${r.id}-${r.start.slice(0, 4)}/">Ver la guía →</a>`;
+    arranque.hidden = false;
+  }
+}
 
 // Filtro del directorio de gimnasios
 document.querySelectorAll('.filters').forEach(group => group.addEventListener('click', e => {
