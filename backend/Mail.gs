@@ -218,8 +218,9 @@ function raceInfo_(sub) {
   if (!r) return null;
   const race = dayUTC_(r.start), today = todayUTC_();
   if (race <= today) return null;
-  const start = new Date(race - 112 * 864e5);
-  start.setUTCDate(start.getUTCDate() - (start.getUTCDay() + 6) % 7); // el lunes de esa semana
+  // La semana 16 del plan es la de la carrera: lunes de esa semana menos 15 semanas. Mismo cálculo que planStart en assets/js/main.js.
+  const start = new Date(race);
+  start.setUTCDate(start.getUTCDate() - (start.getUTCDay() + 6) % 7 - 15 * 7);
   return {
     city: r.city, label: r.label, page: r.page, start,
     weeksLeft: Math.floor((race - today) / (7 * 864e5)),

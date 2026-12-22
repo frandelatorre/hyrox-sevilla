@@ -285,8 +285,8 @@ async function run() {
   check('día 2: recibe el email 1; ni el alta de hoy, ni bajas, ni sin consentimiento, ni altas anteriores a SECUENCIA_DESDE', seqRun() === 'd2,d30,sinplan', G.sent.map(m => m.to).join());
   check('a quien se le reintenta hoy el plan solo le llega el plan (la secuencia espera)', G.sent.filter(m => m.to === 'sinplan@example.com').length === 1 && /plan de 16 semanas/.test(G.sent.find(m => m.to === 'sinplan@example.com').subject) && !subBy('sinplan@example.com').secuencia);
   const m1 = G.sent.find(m => m.to === 'd2@example.com');
-  check('el email 1 tiene asunto, enlace de baja personal, el PDF y la fecha de inicio para Málaga',
-    /primera semana/i.test(m1.subject) && m1.htmlBody.includes('/baja/?t=' + subBy('d2@example.com').token) && m1.htmlBody.includes('.pdf') && m1.htmlBody.includes('Málaga') && m1.htmlBody.includes('lunes 21 de diciembre'));
+  check('el email 1 tiene asunto, enlace de baja personal, el PDF y la carrera elegida',
+    /primera semana/i.test(m1.subject) && m1.htmlBody.includes('/baja/?t=' + subBy('d2@example.com').token) && m1.htmlBody.includes('.pdf') && m1.htmlBody.includes('Málaga'));
   check('queda anotado en el suscriptor y en Envíos como secuencia-1', subBy('d2@example.com').secuencia === 1 && toDate_(subBy('d2@example.com').fecha_secuencia) && table_(T.SENDS).rows.filter(r => r.campana === 'secuencia-1' && r.resultado === 'OK').length === 2);
   check('al día siguiente: no repite ni adelanta el siguiente, y el del plan reintentado recibe ahora el email 1', seqRun() === 'sinplan' && /primera semana/i.test(G.sent[0].subject), G.sent.map(m => m.to).join());
 
@@ -316,7 +316,18 @@ async function run() {
   check('email 3 sin carrera o con una desconocida: invita a elegirla (calendario y simulacros)', ['ninguna', '', 'valencia-xx'].every(k => /tienes carrera/.test(sequenceEmail_(3, { ciudad: 'madrid', carrera: k, token: 'x' }).subject)) && seqHtml(3, { carrera: 'ninguna' }).includes('/simulacros/'));
   check('email 4: test de 1 km, ritmo de carrera y simulacros', /Semana 4/.test(sequenceEmail_(4, { ciudad: 'cadiz', token: 'x' }).subject) && seqHtml(4, { ciudad: 'cadiz' }).includes('1 km') && seqHtml(4, { ciudad: 'cadiz' }).includes('/simulacros/'));
   const ri = raceInfo_({ carrera: 'malaga' });
-  check('el plan de Málaga (15 abr 2027) empieza el lunes 21 de diciembre de 2026', ri && ri.start.toISOString().slice(0, 10) === '2026-12-21' && longDay_(ri.start) === 'lunes 21 de diciembre', ri && ri.start.toISOString());
+  check('el plan de Málaga (15 abr 2027) empieza el lunes 28 de diciembre de 2026', ri && ri.start.toISOString().slice(0, 10) === '2026-12-28' && longDay_(ri.start) === 'lunes 28 de diciembre', ri && ri.start.toISOString());
+  // Con la fecha de hoy fijada, para que estas pruebas no dependan del día en que se ejecuten
+  const realToday = todayUTC_;
+  const onDay = (ymd, fn) => { todayUTC_ = () => dayUTC_(ymd); try { return fn(); } finally { todayUTC_ = realToday; } };
+  const weekOn = (ymd, carrera) => onDay(ymd, () => raceInfo_({ carrera }).week);
+  const semanas = [['2026-12-22', 'bilbao', 10], ['2026-12-22', 'madrid', 4], ['2026-12-22', 'malaga', 0], ['2026-12-27', 'malaga', 0], ['2026-12-28', 'malaga', 1], ['2027-01-03', 'malaga', 1], ['2027-01-04', 'malaga', 2], ['2027-03-29', 'malaga', 14], ['2027-04-12', 'malaga', 16], ['2027-04-14', 'malaga', 16], ['2027-02-01', 'bilbao', 16], ['2027-03-15', 'madrid', 16]]
+    .filter(([d, k, w]) => weekOn(d, k) !== w).map(([d, k, w]) => d + ' ' + k + ': ' + weekOn(d, k) + '≠' + w);
+  check('semana del plan que toca cada día: cambia en lunes y la semana de la carrera es la 16', semanas.length === 0, semanas.join('; '));
+  const mal = p => seqHtml(p, { ciudad: 'madrid', carrera: 'malaga' });
+  check('emails 1 y 3 para Málaga: antes del 28 de diciembre anuncian ese lunes; desde ese día, la semana 1',
+    onDay('2026-12-27', () => mal(1).includes('lunes 28 de diciembre') && mal(3).includes('lunes 28 de diciembre')) &&
+    onDay('2026-12-28', () => mal(1).includes('semana 1<') && mal(3).includes('semana 1<')));
 
   // Convivencia con la campaña del mes
   G.reset(); setup();
@@ -1226,6 +1237,12 @@ async function run() {
       datesOf(home).concat(datesOf(cal)).forEach(d => { if (!ids.some(id => RACES[id].start === d)) bad15.push('fecha huérfana ' + d); });
       for (const id of ids) if (RACES[id].page) { const p = await fetch('../..' + RACES[id].page + 'index.html'); if (!p.ok) bad15.push('falta la guía de ' + id); }
       check('J15 carreras coherentes: main.js = Code.gs (id, fecha, etiqueta), la portada y el calendario listan exactamente esas fechas y cada guía existe', bad15.length === 0 && ids.length >= 1, bad15.join('; '));
+      // J16: la web (planStart de main.js) y los emails (raceInfo_ de Mail.gs) empiezan el plan de 16 semanas el mismo lunes
+      const ps = (mainJs.match(/const planStart = [\s\S]*?\n\};/) || [''])[0];
+      const webStart = ps ? new Function(ps + '; return planStart;')() : null;
+      const local = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const bad16 = !webStart ? ['no encuentro planStart en main.js'] : ids.filter(id => { const i = raceInfo_({ carrera: id }); return i && i.start.toISOString().slice(0, 10) !== local(webStart(RACES[id], 16)); });
+      check('J16 la web y los emails empiezan el plan de 16 semanas el mismo lunes para cada carrera', bad16.length === 0, bad16.join('; '));
     }
   } catch (e) { /* abierto sin servir la raíz del repo: no se comprueba */ }
 }
