@@ -221,9 +221,11 @@ function raceInfo_(sub) {
   // La semana 16 del plan es la de la carrera: lunes de esa semana menos 15 semanas. Mismo cálculo que planStart en assets/js/main.js.
   const start = new Date(race);
   start.setUTCDate(start.getUTCDate() - (start.getUTCDay() + 6) % 7 - 15 * 7);
+  const days = Math.round((race - today) / 864e5);
   return {
     city: r.city, label: r.label, page: r.page, start,
-    weeksLeft: Math.floor((race - today) / (7 * 864e5)),
+    left: days < 14 ? days + (days === 1 ? ' día' : ' días') : Math.floor(days / 7) + ' semanas', // las dos últimas semanas, en días
+    quedan: days === 1 ? 'queda' : 'quedan',
     week: Math.floor((today - start) / (7 * 864e5)) + 1, // semana del plan en la que debería estar hoy (<1: aún no empieza)
   };
 }
@@ -259,9 +261,9 @@ function sequenceEmail_(paso, sub) {
     } else if (race.week < 1) {
       when = 'Preparas **' + race.city + '** (' + race.label + '). Para hacer el plan completo, tu semana 1 empieza el **' + longDay_(race.start) + '**. Hasta entonces, dos o tres rodajes suaves por semana y llegarás con base.';
     } else if (race.week <= 12) {
-      when = 'Preparas **' + race.city + '** (' + race.label + ') y quedan ' + race.weeksLeft + ' semanas: empieza esta semana por la **semana ' + race.week + '** del plan. Si nunca has entrenado las estaciones, haz antes una semana de la fase 1 aunque recortes otra del final.';
+      when = 'Preparas **' + race.city + '** (' + race.label + ') y ' + race.quedan + ' ' + race.left + ': empieza esta semana por la **semana ' + race.week + '** del plan. Si nunca has entrenado las estaciones, haz antes una semana de la fase 1 aunque recortes otra del final.';
     } else {
-      when = 'Preparas **' + race.city + '** (' + race.label + ') y quedan solo ' + race.weeksLeft + ' semanas. No intentes recuperar lo que falta: haz las semanas de puesta a punto (14 a 16) y estudia la estrategia de carrera del plan, que es donde más tiempo se gana la primera vez.';
+      when = 'Preparas **' + race.city + '** (' + race.label + ') y ' + race.quedan + ' solo ' + race.left + '. No intentes recuperar lo que falta: haz las semanas de puesta a punto (14 a 16) y estudia la estrategia de carrera del plan, que es donde más tiempo se gana la primera vez.';
     }
     o = {
       subject: 'Tu primera semana: 4 sesiones y una regla',
@@ -289,9 +291,9 @@ function sequenceEmail_(paso, sub) {
     if (race) {
       const started = race.week >= 1;
       o = {
-        subject: race.city + ': tu carrera en ' + race.weeksLeft + ' semanas',
+        subject: race.city + ': tu carrera en ' + race.left,
         preheader: 'Fechas, inicio del plan y lo que conviene dejar reservado.',
-        title: race.city + ', en ' + race.weeksLeft + ' semanas',
+        title: race.city + ', en ' + race.left,
         body: richText_('Tu carrera es el ' + race.label + '. ' + (started
           ? 'Esta semana te toca la **semana ' + Math.min(race.week, 16) + '** del plan.'
           : 'El plan completo empieza el **' + longDay_(race.start) + '**: apúntalo en el calendario.') + '\n\n' +

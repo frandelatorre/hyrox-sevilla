@@ -312,7 +312,7 @@ async function run() {
   check('email 2 en Madrid: botón a /gimnasios/madrid/ y sin recuadro de centro colaborador', seqHtml(2, { ciudad: 'madrid' }).includes('/gimnasios/madrid/') && !seqHtml(2, { ciudad: 'madrid' }).includes('Centro colaborador'));
   check('email 2 en una provincia sin página (Zaragoza): botón al directorio general', seqHtml(2, { ciudad: 'zaragoza' }).includes('/gimnasios/"') && !seqHtml(2, { ciudad: 'zaragoza' }).includes('/gimnasios/zaragoza/'));
   const s3 = sequenceEmail_(3, { ciudad: 'madrid', carrera: 'malaga', token: 'a'.repeat(32) });
-  check('email 3 con carrera: asunto con la ciudad y botón a su guía de alojamiento y logística', /^Málaga: tu carrera en \d+ semanas$/.test(s3.subject) && s3.html.includes('/carreras/malaga-2027/'), s3.subject);
+  check('email 3 con carrera: asunto con la ciudad y botón a su guía de alojamiento y logística', /^Málaga: tu carrera en \d+ (semanas|días?)$/.test(s3.subject) && s3.html.includes('/carreras/malaga-2027/'), s3.subject);
   check('email 3 sin carrera o con una desconocida: invita a elegirla (calendario y simulacros)', ['ninguna', '', 'valencia-xx'].every(k => /tienes carrera/.test(sequenceEmail_(3, { ciudad: 'madrid', carrera: k, token: 'x' }).subject)) && seqHtml(3, { carrera: 'ninguna' }).includes('/simulacros/'));
   check('email 4: test de 1 km, ritmo de carrera y simulacros', /Semana 4/.test(sequenceEmail_(4, { ciudad: 'cadiz', token: 'x' }).subject) && seqHtml(4, { ciudad: 'cadiz' }).includes('1 km') && seqHtml(4, { ciudad: 'cadiz' }).includes('/simulacros/'));
   const ri = raceInfo_({ carrera: 'malaga' });
@@ -324,6 +324,11 @@ async function run() {
   const semanas = [['2026-12-22', 'bilbao', 10], ['2026-12-22', 'madrid', 4], ['2026-12-22', 'malaga', 0], ['2026-12-27', 'malaga', 0], ['2026-12-28', 'malaga', 1], ['2027-01-03', 'malaga', 1], ['2027-01-04', 'malaga', 2], ['2027-03-29', 'malaga', 14], ['2027-04-12', 'malaga', 16], ['2027-04-14', 'malaga', 16], ['2027-02-01', 'bilbao', 16], ['2027-03-15', 'madrid', 16]]
     .filter(([d, k, w]) => weekOn(d, k) !== w).map(([d, k, w]) => d + ' ' + k + ': ' + weekOn(d, k) + '≠' + w);
   check('semana del plan que toca cada día: cambia en lunes y la semana de la carrera es la 16', semanas.length === 0, semanas.join('; '));
+  const plazo = [['2026-12-22', '6 semanas'], ['2027-01-22', '2 semanas'], ['2027-01-23', '13 días'], ['2027-01-30', '6 días'], ['2027-02-04', '1 día']].filter(([d, t]) => onDay(d, () => {
+    const o = { ciudad: 'bizkaia', carrera: 'bilbao', token: 'x' }, e3 = sequenceEmail_(3, o), e1 = sequenceEmail_(1, o).html;
+    return e3.subject !== 'Bilbao: tu carrera en ' + t || !e3.html.includes('Bilbao, en ' + t) || !e1.includes(t) || /\b[01] semanas|undefined/.test(e3.subject + e3.html + e1);
+  })).map(x => x[0]);
+  check('emails 1 y 3: en las dos últimas semanas el plazo va en días (nunca «0 semanas» ni «1 semanas»)', plazo.length === 0, plazo.join());
   const mal = p => seqHtml(p, { ciudad: 'madrid', carrera: 'malaga' });
   check('emails 1 y 3 para Málaga: antes del 28 de diciembre anuncian ese lunes; desde ese día, la semana 1',
     onDay('2026-12-27', () => mal(1).includes('lunes 28 de diciembre') && mal(3).includes('lunes 28 de diciembre')) &&
